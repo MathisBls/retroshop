@@ -15,6 +15,9 @@ module.exports = {
     hot: true,
     historyApiFallback: true,
     headers: { 'Access-Control-Allow-Origin': '*' },
+    client: {
+      overlay: false,
+    },
   },
   module: {
     rules: [

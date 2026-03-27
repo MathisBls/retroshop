@@ -1,58 +1,51 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect } from 'react';
 import eventBus from 'shared/eventBus';
 import './App.css';
-
-// Imports lazy des 3 MFEs
-const ProductGrid = lazy(() => import('mfeProduct/ProductGrid'));
-const Cart = lazy(() => import('mfeCart/Cart'));
-const Recommendations = lazy(() => import('mfeReco/Recommendations'));
 
 function LoadingFallback({ name }) {
   return <div className="loading-fallback">Chargement {name}...</div>;
 }
 
-function ErrorBoundary({ children, name }) {
-  const [hasError, setHasError] = React.useState(false);
-
-  // Reset error state when children change
-  React.useEffect(() => {
-    setHasError(false);
-  }, [children]);
-
-  if (hasError) {
-    return <div className="loading-fallback">{name} indisponible</div>;
-  }
-
+function OfflineFallback({ name }) {
   return (
-    <ErrorBoundaryClass onError={() => setHasError(true)}>
-      {children}
-    </ErrorBoundaryClass>
+    <div className="loading-fallback" style={{ color: '#ff6b6b' }}>
+      {name} indisponible
+    </div>
   );
 }
 
-class ErrorBoundaryClass extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false };
-  }
+function RemoteMFE({ name, importFn }) {
+  const [Component, setComponent] = useState(null);
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
+  useEffect(() => {
+    let cancelled = false;
 
-  componentDidCatch(error, errorInfo) {
-    console.error('[Shell] MFE Error:', error, errorInfo);
-    if (this.props.onError) {
-      this.props.onError();
-    }
-  }
+    importFn()
+      .then((mod) => {
+        if (!cancelled) {
+          setComponent(() => mod.default);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.warn(`[MFE] ${name} indisponible :`, err.message);
+        if (!cancelled) {
+          setError(true);
+          setLoading(false);
+        }
+      });
 
-  render() {
-    if (this.state.hasError) {
-      return null;
-    }
-    return this.props.children;
-  }
+    return () => {
+      cancelled = true;
+    };
+  }, [name, importFn]);
+
+  if (loading) return <LoadingFallback name={name} />;
+  if (error || !Component) return <OfflineFallback name={name} />;
+
+  return <Component />;
 }
 
 function App() {
@@ -75,26 +68,23 @@ function App() {
       </header>
       <main className="shell-main">
         <section className="product-area">
-          <Suspense fallback={<LoadingFallback name="Products" />}>
-            <ErrorBoundaryClass onError={() => { }}>
-              <ProductGrid />
-            </ErrorBoundaryClass>
-          </Suspense>
+          <RemoteMFE
+            name="Products"
+            importFn={() => import('mfeProduct/ProductGrid')}
+          />
         </section>
         <aside className="cart-area">
-          <Suspense fallback={<LoadingFallback name="Cart" />}>
-            <ErrorBoundaryClass onError={() => { }}>
-              <Cart />
-            </ErrorBoundaryClass>
-          </Suspense>
+          <RemoteMFE
+            name="Cart"
+            importFn={() => import('mfeCart/Cart')}
+          />
         </aside>
       </main>
       <section className="reco-area">
-        <Suspense fallback={<LoadingFallback name="Recommendations" />}>
-          <ErrorBoundaryClass onError={() => { }}>
-            <Recommendations />
-          </ErrorBoundaryClass>
-        </Suspense>
+        <RemoteMFE
+          name="Recommendations"
+          importFn={() => import('mfeReco/Recommendations')}
+        />
       </section>
     </div>
   );
