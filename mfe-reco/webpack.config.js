@@ -10,6 +10,9 @@ module.exports = {
     historyApiFallback: true,
     headers: { 'Access-Control-Allow-Origin': '*' },
   },
+  output: {
+    publicPath: 'http://localhost:3003/',
+  },
   resolve: {
     extensions: ['.js', '.jsx'],
     alias: {
@@ -36,7 +39,15 @@ module.exports = {
   },
   plugins: [
     new ModuleFederationPlugin({
-      // TODO: configurer ce MFE pour exposer le composant Recommendations
+      name: 'mfeReco',
+      filename: 'remoteEntry.js',
+      exposes: {
+        './Recommendations': './src/components/Recommendations',
+      },
+      shared: {
+        react: { singleton: true, requiredVersion: '^18.2.0', eager: false },
+        'react-dom': { singleton: true, requiredVersion: '^18.2.0', eager: false },
+      },
     }),
     new HtmlWebpackPlugin({
       template: './public/index.html',

@@ -20,7 +20,14 @@ function ProductCard({ product, onAdd }) {
 
 function ProductGrid() {
   const handleAdd = (product) => {
-    // TODO: notifier le reste de l'application qu'un produit a ete ajoute
+    // Emettre l'evenement pour ajouter au panier
+    eventBus.emit('cart:add', {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      category: product.category,
+    });
   };
 
   return (

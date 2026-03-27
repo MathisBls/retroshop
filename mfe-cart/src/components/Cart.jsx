@@ -2,17 +2,32 @@ import React, { useState, useEffect } from 'react';
 import eventBus from 'shared/eventBus';
 import './Cart.css';
 
+let cartIdCounter = 0;
+
 function Cart() {
   const [items, setItems] = useState([]);
 
   const total = items.reduce((sum, item) => sum + item.price, 0);
 
   useEffect(() => {
-    // TODO: ecouter les ajouts de produits et mettre a jour le state
+    // Ecouter les ajouts de produits
+    const unsubscribe = eventBus.on('cart:add', (product) => {
+      setItems(prev => [
+        ...prev,
+        { ...product, cartId: ++cartIdCounter },
+      ]);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
-    // TODO: notifier le reste de l'application quand le panier change
+    // Notifier le reste de l'application quand le panier change
+    eventBus.emit('cart:updated', {
+      items: items,
+      count: items.length,
+      total: total,
+    });
   }, [items]);
 
   const handleRemove = (cartId) => {
